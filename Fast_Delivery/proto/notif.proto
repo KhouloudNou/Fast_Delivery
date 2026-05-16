@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package notif;
+
+service NotifService {
+  rpc SendNotif (SendNotifRequest) returns (NotifResponse);
+  rpc GetNotifs (GetNotifsRequest) returns (NotifsResponse);
+}
+
+message SendNotifRequest {
+  string clientId = 1;
+  string message  = 2;
+  string type     = 3;
+}
+
+message GetNotifsRequest {
+  string clientId = 1;
+}
+
+message NotifResponse {
+  string notifId  = 1;
+  string clientId = 2;
+  string message  = 3;
+  string type     = 4;
+}
+
+message NotifsResponse {
+  repeated NotifResponse notifs = 1;
+}

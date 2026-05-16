@@ -1,0 +1,18 @@
+.notif-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: default;
+}
+
+.notif-card:hover {
+  transform: translateX(5px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1) !important;
+}
+
+.bg-primary-subtle { background-color: #cfe2ff; }
+.bg-success-subtle { background-color: #d1e7dd; }
+
+.notification-container {
+  max-height: 600px;
+  overflow-y: auto;
+  padding-right: 5px;
+}

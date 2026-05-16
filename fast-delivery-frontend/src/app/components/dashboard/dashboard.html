@@ -1,0 +1,63 @@
+<div class="container mt-5">
+  <div class="card shadow-sm mb-5 p-3 bg-white border-0">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-3">
+        <input class="form-control" [(ngModel)]="search.orderId" placeholder="ID Commande">
+      </div>
+      <div class="col-md-3">
+        <input class="form-control" [(ngModel)]="search.deliveryId" placeholder="ID Livraison">
+      </div>
+      <div class="col-md-3">
+        <input class="form-control" [(ngModel)]="search.clientId" placeholder="ID Client">
+      </div>
+      <div class="col-md-3">
+        <button class="btn btn-dark w-100 fw-bold" (click)="loadDashboard()">Consulter Dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4" *ngIf="data">
+    
+    <div class="col-md-4">
+      <div class="card h-100 text-center border-primary shadow-sm" style="border-width: 2px;">
+        <div class="card-body">
+          <h4 class="card-title mb-3">Commande</h4>
+          <span class="badge bg-warning text-dark mb-3 px-3 py-2" *ngIf="data.order">
+            {{ data.order.status }}
+          </span>
+          <p class="text-muted">Items: {{ data.order?.items }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card h-100 text-center border-info shadow-sm" style="border-width: 2px;">
+        <div class="card-body">
+          <h4 class="card-title mb-3">Livraison</h4>
+          <span class="badge bg-info text-white mb-3 px-3 py-2" *ngIf="data.delivery">
+            {{ data.delivery.status }}
+          </span>
+          <p class="text-muted">Livreur: {{ data.delivery?.livreurId || 'En attente' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card h-100 border-secondary shadow-sm" style="border-width: 2px;">
+        <div class="card-body">
+          <h4 class="card-title mb-3">Notifications</h4>
+          <div class="list-group list-group-flush mt-2">
+            <div *ngFor="let n of data.notifs" class="list-group-item px-0 border-0">
+               <small class="fw-bold text-uppercase d-block mb-1" [ngClass]="n.type === 'ASSIGNATION' ? 'text-primary' : 'text-success'">
+                 {{ n.type }}
+               </small>
+               <p class="mb-0 small">{{ n.message }}</p>
+            </div>
+            <p *ngIf="data.notifs?.length === 0" class="text-center text-muted mt-4">Aucune notification trouvée.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

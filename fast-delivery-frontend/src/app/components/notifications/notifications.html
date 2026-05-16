@@ -1,0 +1,85 @@
+<div class="container mt-4">
+
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <div class="d-flex gap-2 align-items-center">
+        <i class="bi bi-person-circle fs-4 text-danger"></i>
+        <input
+          [(ngModel)]="clientId"
+          class="form-control"
+          placeholder="Entrez votre Client ID "
+          (keyup.enter)="onUserSwitch()"
+        />
+        <button class="btn btn-danger px-4" (click)="onUserSwitch()" [disabled]="!clientId.trim()">
+          <i class="bi bi-search"></i> Écouter
+        </button>
+        <button class="btn btn-outline-secondary" (click)="stopStream()" *ngIf="isStreaming">
+          <i class="bi bi-stop-circle"></i> Stop
+        </button>
+      </div>
+
+      <div *ngIf="isStreaming" class="mt-2">
+        <span class="badge bg-success">
+          <i class="bi bi-broadcast"></i> Flux actif pour : {{ clientId }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">
+        <i class="bi bi-lightning-charge-fill"></i> Flux Temps Réel Kafka
+      </h5>
+      <span class="small opacity-75">
+        <i class="bi bi-arrow-repeat" [class.spin]="isStreaming"></i>
+        {{ isStreaming ? 'Synchronisé' : 'En pause' }}
+      </span>
+    </div>
+
+    <div class="card-body">
+
+     
+      <div *ngIf="errorMsg" class="alert alert-danger py-2">
+        <i class="bi bi-exclamation-triangle-fill"></i> {{ errorMsg }}
+      </div>
+
+     
+      <div *ngIf="isLoading" class="text-center py-3">
+        <div class="spinner-border text-danger spinner-border-sm"></div>
+        <span class="ms-2 text-muted">Chargement...</span>
+      </div>
+
+     
+      <div class="notification-feed">
+        <div *ngFor="let n of notifs" class="notif-item show-up mb-3 p-3 border rounded">
+          <div class="d-flex align-items-center">
+            <div class="icon-circle bg-primary text-white me-3 rounded-circle d-flex align-items-center justify-content-center"
+                 style="width:40px; height:40px; min-width:40px;">
+              <i class="bi bi-truck"></i>
+            </div>
+            <div class="flex-grow-1">
+              <div class="d-flex justify-content-between">
+                <strong [class.text-primary]="n.type === 'ASSIGNATION'"
+                        [class.text-success]="n.type === 'LIVRAISON'">
+                  {{ n.type }}
+                </strong>
+                <small class="text-muted">{{ n.notifId }}</small>
+              </div>
+              <p class="mb-0 text-secondary">{{ n.message }}</p>
+            </div>
+          </div>
+        </div>
+
+       
+        <div *ngIf="notifs.length === 0 && !isLoading" class="text-center py-5">
+          <i class="bi bi-bell-slash fs-1 text-muted"></i>
+          <p class="text-muted mt-2">
+            {{ isStreaming ? 'Aucune notification pour ' + clientId : 'Entrez un Client ID pour commencer' }}
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

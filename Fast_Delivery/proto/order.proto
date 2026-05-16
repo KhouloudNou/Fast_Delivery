@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package order;
+
+service OrderService {
+  rpc CreateOrder (CreateOrderRequest) returns (OrderResponse);
+  rpc GetOrder    (GetOrderRequest)    returns (OrderResponse);
+  rpc UpdateOrder (UpdateOrderRequest) returns (OrderResponse);
+  rpc DeleteOrder (DeleteOrderRequest) returns (DeleteOrderResponse);
+}
+
+message CreateOrderRequest {
+  string clientId = 1;
+  string adresse  = 2;
+  string items    = 3;
+}
+
+message GetOrderRequest {
+  string orderId = 1;
+}
+
+message UpdateOrderRequest {
+  string orderId = 1;
+  string status  = 2;
+}
+
+message DeleteOrderRequest {
+  string orderId = 1;
+}
+
+message DeleteOrderResponse {
+  string message = 1;
+}
+
+message OrderResponse {
+  string orderId  = 1;
+  string clientId = 2;
+  string adresse  = 3;
+  string items    = 4;
+  string status   = 5;
+}

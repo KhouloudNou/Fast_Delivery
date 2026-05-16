@@ -1,0 +1,42 @@
+type Order {
+  orderId: String
+  clientId: String
+  adresse: String
+  items: String
+  status: String
+}
+
+type Delivery {
+  deliveryId: String
+  orderId: String
+  livreurId: String
+  adresse: String
+  status: String
+}
+
+type Notif {
+  notifId: String
+  clientId: String
+  message: String
+  type: String
+}
+
+type ClientDashboard {
+  order: Order
+  delivery: Delivery
+  notifs: [Notif]
+}
+
+type Query {
+  getOrder(orderId: String!): Order
+  getDelivery(deliveryId: String!): Delivery
+  getNotifs(clientId: String!): [Notif]
+  dashboard(orderId: String!, deliveryId: String!, clientId: String!): ClientDashboard
+}
+
+type Mutation {
+  createOrder(clientId: String!, adresse: String!, items: String!): Order
+  assignDelivery(orderId: String!, livreurId: String!, adresse: String!): Delivery
+  updateOrderStatus(orderId: String!, status: String!): Order
+  updateDeliveryStatus(deliveryId: String!, status: String!): Delivery
+}

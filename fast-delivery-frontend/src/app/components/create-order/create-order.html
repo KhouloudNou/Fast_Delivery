@@ -1,0 +1,27 @@
+<div class="container mt-4">
+  <div class="card shadow">
+    <div class="card-header bg-primary text-white">
+      <h3 class="mb-0"><i class="bi bi-cart-plus"></i> Nouvelle Commande (REST)</h3>
+      
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">ID Client</label>
+          <input type="text" class="form-control" [(ngModel)]="orderData.clientId" placeholder="ex: client_01">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Adresse de livraison</label>
+          <input type="text" class="form-control" [(ngModel)]="orderData.adresse" placeholder="Tunis, Centre Ville">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Articles</label>
+          <input type="text" class="form-control" [(ngModel)]="orderData.items" placeholder="Pizza, Fanta...">
+        </div>
+      </div>
+      <button class="btn btn-primary mt-3 w-100" (click)="onSubmit()">
+        <i class="bi bi-send"></i> Envoyer la commande
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,100 @@
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="text-dark fw-bold"><i class="bi bi-box-seam-fill text-primary"></i> Gestion des Commandes</h2>
+    <span class="badge bg-primary px-3 py-2 rounded-pill shadow-sm" *ngIf="orders.length > 0">
+      {{ orders.length }} commande(s) trouvée(s)
+    </span>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="card-header bg-white border-0 py-4">
+      <div class="row justify-content-center">
+        <div class="col-md-8">
+          <div class="input-group shadow-sm border rounded-pill overflow-hidden">
+            <span class="input-group-text bg-white border-0 ps-3">
+              <i class="bi bi-search text-muted"></i>
+            </span>
+            <input 
+              type="text" 
+              class="form-control border-0 py-2 ms-1" 
+              [(ngModel)]="searchId" 
+              placeholder="Entrez l'ID de la commande (ex: ORD-1778...)"
+              (keyup.enter)="fetchOrder()">
+            <button class="btn btn-primary px-4 fw-bold" (click)="fetchOrder()">
+              Rechercher
+            </button>
+          </div>
+          <div class="text-center mt-2">
+            <small class="text-muted">Consultez, modifiez ou supprimez les données de <strong>orders.db</strong></small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-body p-0">
+      <div class="table-responsive" *ngIf="orders.length > 0">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">ID Commande</th>
+              <th>Client</th>
+              <th>Destination</th>
+              <th>Statut</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let o of orders" class="animate-row">
+              <td class="ps-4 font-monospace fw-bold text-primary">{{ o.orderId }}</td>
+              <td>
+                <div class="d-flex align-items-center">
+                  <i class="bi bi-person-circle me-2 text-secondary"></i>
+                  {{ o.clientId }}
+                </div>
+              </td>
+              <td class="text-truncate" style="max-width: 200px;">
+                <i class="bi bi-geo-alt me-1 text-danger"></i> {{ o.adresse }}
+              </td>
+              <td>
+                <span class="badge rounded-pill px-3" [ngClass]="{
+                  'bg-warning text-dark': o.status === 'EN_ATTENTE',
+                  'bg-info': o.status === 'EXPEDIEE',
+                  'bg-success': o.status === 'LIVREE'
+                }">
+                  {{ o.status }}
+                </span>
+              </td>
+              <td class="text-center pe-4">
+                <div class="d-flex justify-content-center gap-2">
+                  <select 
+                    class="form-select form-select-sm border-primary" 
+                    style="width: 130px;"
+                    [value]="o.status"
+                    (change)="updateStatus(o.orderId, $any($event.target).value)">
+                    <option value="EN_ATTENTE">EN_ATTENTE</option>
+                    <option value="EXPEDIEE">EXPEDIEE</option>
+                    <option value="LIVREE">LIVREE</option>
+                  </select>
+
+                  <button class="btn btn-sm btn-outline-danger shadow-sm" (click)="removeOrder(o.orderId)">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div *ngIf="orders.length === 0" class="text-center py-5 bg-white">
+        <i class="bi bi-inbox text-muted display-1 opacity-25"></i>
+        <p class="mt-3 text-muted">Aucune commande affichée. Utilisez la barre de recherche ci-dessus.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert alert-info mt-4 border-0 shadow-sm" role="alert">
+    <i class="bi bi-info-circle-fill me-2"></i>
+    <strong>Conseil d'expert :</strong> Toute modification ici met à jour la base SQLite locale. Si vous passez une commande à "LIVREE", n'oubliez pas de vérifier le dashboard pour voir la synchronisation GraphQL.
+  </div>
+</div>

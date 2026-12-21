@@ -25,6 +25,8 @@ services:
 
   order-service:
     build: ./order-service
+    ports:
+      - "50051:50051"
     volumes:
       - ./proto:/usr/src/proto
     environment:
@@ -36,6 +38,8 @@ services:
 
   delivery-service:
     build: ./delivery-service
+    ports:
+      - "50052:50052"
     volumes:
       - ./proto:/usr/src/proto
     environment:
@@ -47,6 +51,8 @@ services:
 
   notif-service:
     build: ./notif-service
+    ports:
+      - "50053:50053"
     volumes:
       - ./proto:/usr/src/proto
     environment:

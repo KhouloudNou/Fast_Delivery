@@ -10,11 +10,11 @@ import { FormsModule } from '@angular/forms';
   templateUrl: './dashboard.html'
 })
 export class Dashboard {
-  // On initialise avec les IDs que tu as utilisés dans tes tests réussis
+  
   search = { 
-    orderId: 'ORD-1778837869134', 
-    deliveryId: 'DEL-1778837870783', 
-    clientId: 'clinet5' 
+    orderId: '', 
+    deliveryId: '', 
+    clientId: '' 
   };
   data: any = null;
 

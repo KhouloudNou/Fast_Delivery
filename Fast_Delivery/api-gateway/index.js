@@ -190,10 +190,14 @@ const schema = buildSchema(
 );
 
 app.all('/graphql', createHandler({ schema, rootValue }));
+if (require.main === module) {
+    const PORT = 3001;
 
-const PORT = 3000;
-app.listen(PORT, () => {
-    console.log(`API Gateway démarré sur http://localhost:${PORT}`);
-    console.log(`REST:    http://localhost:${PORT}/orders`);
-    console.log(`GraphQL: http://localhost:${PORT}/graphql`);
-});
+    app.listen(PORT, () => {
+        console.log(`API Gateway démarré sur http://localhost:${PORT}`);
+        console.log(`REST:    http://localhost:${PORT}/orders`);
+        console.log(`GraphQL: http://localhost:${PORT}/graphql`);
+    });
+}
+
+module.exports = app;

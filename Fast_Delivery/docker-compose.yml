@@ -65,7 +65,7 @@ services:
   api-gateway:
     build: ./api-gateway
     ports:
-      - "3000:3000"
+      - "3001:3001"
     volumes:
       - ./proto:/usr/src/proto
     environment:

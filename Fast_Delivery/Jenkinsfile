@@ -1,0 +1,51 @@
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Recuperation du projet GitHub'
+                checkout scm
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                echo 'Construction des images'
+                sh 'docker compose build'
+            }
+        }
+
+        stage('Start Services') {
+            steps {
+                echo 'Demarrage des services'
+                sh 'docker compose up -d'
+                sh 'sleep 45'
+            }
+        }
+
+        stage('Tests') {
+            steps {
+                echo 'Tests Order'
+                sh 'docker compose exec -T order-service npm test'
+
+                echo 'Tests Delivery'
+                sh 'docker compose exec -T delivery-service npm test'
+
+                echo 'Tests Notification'
+                sh 'docker compose exec -T notif-service npm test'
+
+                echo 'Tests Gateway'
+                sh 'docker compose exec -T api-gateway npm test'
+            }
+        }
+    }
+
+    post {
+        always {
+            echo 'Nettoyage Docker'
+            sh 'docker compose down'
+        }
+    }
+}

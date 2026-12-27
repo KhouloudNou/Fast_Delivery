@@ -1,9 +1,9 @@
 
 const request = require('supertest');
 
-process.env.ORDER_SERVICE_URL = 'localhost:50051';
-process.env.DELIVERY_SERVICE_URL = 'localhost:50052';
-process.env.NOTIF_SERVICE_URL = 'localhost:50053';
+process.env.ORDER_SERVICE_URL = process.env.ORDER_SERVICE_URL || 'localhost:50051';
+process.env.DELIVERY_SERVICE_URL = process.env.DELIVERY_SERVICE_URL || 'localhost:50052';
+process.env.NOTIF_SERVICE_URL = process.env.NOTIF_SERVICE_URL || 'localhost:50053';
 
 const app = require('../index');
 

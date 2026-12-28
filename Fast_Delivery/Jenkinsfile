@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout(true)
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -13,6 +17,25 @@ pipeline {
             steps {
                 dir('Fast_Delivery') {
                     sh 'docker compose build'
+                }
+            }
+        }
+
+        stage('Trivy Scan') {
+            steps {
+                dir('Fast_Delivery') {
+
+                    echo 'Scan de order-service'
+                    sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --scanners vuln --timeout 10m --exit-code 0 --format table fast_delivery-order-service:latest > trivy_order.txt'
+
+                    echo 'Scan de delivery-service'
+                    sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --scanners vuln --timeout 10m --exit-code 0 --format table fast_delivery-delivery-service:latest > trivy_delivery.txt'
+
+                    echo 'Scan de notif-service'
+                    sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --scanners vuln --timeout 10m --exit-code 0 --format table fast_delivery-notif-service:latest > trivy_notif.txt'
+
+                    echo 'Scan de api-gateway'
+                    sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --scanners vuln --timeout 10m --exit-code 0 --format table fast_delivery-api-gateway:latest > trivy_gateway.txt'
                 }
             }
         }
@@ -40,6 +63,9 @@ pipeline {
 
     post {
         always {
+            archiveArtifacts artifacts: 'Fast_Delivery/trivy_*.txt',
+                             allowEmptyArchive: true
+
             dir('Fast_Delivery') {
                 sh 'docker compose down'
             }

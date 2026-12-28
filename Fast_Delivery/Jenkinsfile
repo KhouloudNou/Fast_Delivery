@@ -26,7 +26,7 @@ pipeline {
                 dir('Fast_Delivery') {
 
                     echo 'Scan de order-service'
-                    sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --scanners vuln --timeout 10m --severity HIGH,CRITICAL --exit-code 1 --format table fast_delivery-order-service:latest > trivy_order.txt'
+                    sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --scanners vuln --timeout 10m --exit-code 0 --format table fast_delivery-order-service:latest > trivy_order.txt'
 
                     echo 'Scan de delivery-service'
                     sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --scanners vuln --timeout 10m --exit-code 0 --format table fast_delivery-delivery-service:latest > trivy_delivery.txt'

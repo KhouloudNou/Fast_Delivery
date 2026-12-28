@@ -24,11 +24,11 @@ services:
       start_period: 30s
 
   order-service:
-    build: ./order-service
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
     ports:
       - "50051:50051"
-    volumes:
-      - ./proto:/usr/src/proto
     environment:
       - KAFKA_BROKER=kafka:9092
     depends_on:
@@ -37,11 +37,11 @@ services:
     restart: on-failure
 
   delivery-service:
-    build: ./delivery-service
+    build:
+      context: .
+      dockerfile: delivery-service/Dockerfile
     ports:
       - "50052:50052"
-    volumes:
-      - ./proto:/usr/src/proto
     environment:
       - KAFKA_BROKER=kafka:9092
     depends_on:
@@ -50,11 +50,11 @@ services:
     restart: on-failure
 
   notif-service:
-    build: ./notif-service
+    build:
+      context: .
+      dockerfile: notif-service/Dockerfile
     ports:
       - "50053:50053"
-    volumes:
-      - ./proto:/usr/src/proto
     environment:
       - KAFKA_BROKER=kafka:9092
     depends_on:
@@ -63,11 +63,11 @@ services:
     restart: on-failure
 
   api-gateway:
-    build: ./api-gateway
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
     ports:
       - "3001:3001"
-    volumes:
-      - ./proto:/usr/src/proto
     environment:
       - ORDER_SERVICE_URL=order-service:50051
       - DELIVERY_SERVICE_URL=delivery-service:50052

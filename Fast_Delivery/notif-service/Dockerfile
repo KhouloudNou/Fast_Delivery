@@ -1,14 +1,13 @@
 FROM node:20-slim
 
-# Installation des outils nécessaires pour compiler SQLite si besoin
 RUN apt-get update && apt-get install -y python3 make g++ && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /usr/src/app
 
-COPY package*.json ./
+COPY notif-service/package*.json ./
 RUN npm install
 
-COPY . .
+COPY notif-service/ ./
+COPY proto/ /usr/src/proto/
 
-# La commande de démarrage
 CMD ["node", "index.js"]

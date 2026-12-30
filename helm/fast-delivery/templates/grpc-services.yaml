@@ -1,0 +1,66 @@
+{{- range $name, $svc := .Values.grpcServices }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  replicas: 1            # SQLite / base en mémoire : une seule instance
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: {{ $name }} }
+  template:
+    metadata:
+      labels: { app: {{ $name }} }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9100"
+        prometheus.io/path: /metrics
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: {{ $name }}
+          image: "{{ $.Values.registry }}/{{ $name }}:{{ $.Values.tag }}"
+          ports:
+            - { name: grpc, containerPort: {{ $svc.port }} }
+            - { name: metrics, containerPort: 9100 }
+          envFrom:
+            - configMapRef: { name: fast-delivery-config }
+          env:
+            - { name: PORT, value: "{{ $svc.port }}" }
+            - { name: METRICS_PORT, value: "9100" }
+            {{- with $svc.dbPath }}
+            - { name: DB_PATH, value: {{ . }} }
+            {{- end }}
+          readinessProbe:
+            grpc: { port: {{ $svc.port }} }
+            periodSeconds: 5
+          livenessProbe:
+            grpc: { port: {{ $svc.port }} }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources: {{- toYaml $.Values.resources | nindent 12 }}
+          {{- if $svc.dbPath }}
+          volumeMounts:
+            - { name: data, mountPath: /usr/src/app/data }
+      volumes:
+        - name: data
+          emptyDir: {}     # données perdues si le pod est recréé
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: { app: {{ $name }} }
+spec:
+  selector: { app: {{ $name }} }
+  ports:
+    - { name: grpc, port: {{ $svc.port }}, targetPort: grpc }
+    - { name: metrics, port: 9100, targetPort: metrics }
+{{- end }}

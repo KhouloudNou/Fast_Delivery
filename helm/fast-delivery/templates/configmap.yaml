@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fast-delivery-config
+data:
+  KAFKA_BROKER: kafka:9092
+{{- range $name, $svc := .Values.grpcServices }}
+  {{ $name | upper | replace "-SERVICE" "_SERVICE_URL" }}: {{ $name }}:{{ $svc.port }}
+{{- end }}
+  API_GATEWAY_URL: api-gateway:{{ .Values.gateway.port }}

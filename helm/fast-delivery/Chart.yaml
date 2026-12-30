@@ -1,0 +1,5 @@
+apiVersion: v2
+name: fast-delivery
+description: Fast Delivery - microservices + Kafka sur Amazon EKS
+version: 0.1.0
+appVersion: "1.0.0"

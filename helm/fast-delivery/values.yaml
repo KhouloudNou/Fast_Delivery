@@ -1,0 +1,28 @@
+registry: 471766347463.dkr.ecr.us-east-1.amazonaws.com
+# Tag publié par Jenkins (numéro de build + hash du commit)
+tag: 20-964cfe8
+
+kafka:
+  image: apache/kafka:3.9.1
+
+# Les trois microservices gRPC
+grpcServices:
+  order-service:
+    port: 50051
+    dbPath: /usr/src/app/data/orders.db
+  delivery-service:
+    port: 50052
+    dbPath: /usr/src/app/data/deliveries.db
+  notif-service:
+    port: 50053
+
+gateway:
+  port: 3000
+
+frontend:
+  # LoadBalancer crée un Load Balancer AWS (payant tant qu'il existe)
+  serviceType: LoadBalancer
+
+resources:
+  requests: { cpu: 50m, memory: 96Mi }
+  limits: { memory: 256Mi }

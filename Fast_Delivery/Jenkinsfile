@@ -42,7 +42,9 @@ pipeline {
         stage('Tests') {
             steps {
                 dir('Fast_Delivery') {
-                    sh 'docker compose up -d --wait --wait-timeout 180'
+                    retry(3) {
+                        sh 'docker compose up -d --wait --wait-timeout 180'
+                    }
                     sh 'docker compose run --rm order-tests'
                     sh 'docker compose run --rm delivery-tests'
                     sh 'docker compose run --rm notif-tests'
@@ -83,7 +85,12 @@ pipeline {
                             | docker login --username AWS --password-stdin "$REGISTRY"
                         for s in $SERVICES; do
                             docker tag fast_delivery-$s:latest "$REGISTRY/$s:$IMAGE_TAG"
-                            docker push "$REGISTRY/$s:$IMAGE_TAG"
+                            n=0
+                            until docker push "$REGISTRY/$s:$IMAGE_TAG"; do
+                                n=$((n+1))
+                                [ $n -lt 5 ] || exit 1
+                                sleep 10
+                            done
                         done
                         docker logout "$REGISTRY"
                     '''

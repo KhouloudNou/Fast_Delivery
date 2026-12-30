@@ -6,7 +6,7 @@ COPY . .
 ENV NG_CLI_ANALYTICS=false NG_BUILD_MAX_WORKERS=1
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM nginx/nginx-unprivileged:stable-alpine
 USER root
 RUN apk upgrade --no-cache
 USER 101

@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install
 COPY . .
+ENV NG_CLI_ANALYTICS=false NG_BUILD_MAX_WORKERS=1
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine

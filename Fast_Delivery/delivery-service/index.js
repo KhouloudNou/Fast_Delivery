@@ -3,9 +3,12 @@
 const path = require('path');
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader');
+const { HealthImplementation } = require('grpc-health-check');
+const observability = require('../common/observability');
+const { instrument, startHttp } = observability(require('prom-client'), 'delivery-service');
 const Database = require('better-sqlite3');
 
-const { producer, consumer, connectKafka } = require('./kafka');
+const { kafka, producer, consumer, connectKafka } = require('./kafka');
 
 const PROTO_PATH = path.join(__dirname, '../proto/delivery.proto');
 const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
@@ -17,7 +20,7 @@ const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
 });
 const deliveryProto = grpc.loadPackageDefinition(packageDefinition).delivery;
 
-const db = new Database('deliveries.db');
+const db = new Database(process.env.DB_PATH || 'deliveries.db');
 db.exec(`
   CREATE TABLE IF NOT EXISTS deliveries (
     deliveryId TEXT PRIMARY KEY,
@@ -30,6 +33,11 @@ db.exec(`
 `);
 
 async function runConsumer() {
+  const admin = kafka.admin();
+  await admin.connect();
+  await admin.createTopics({ topics: [{ topic: 'commande-creee' }] });
+  await admin.disconnect();
+
   const deliveryConsumer = consumer('delivery-group');
   await deliveryConsumer.connect();
   await deliveryConsumer.subscribe({
@@ -185,17 +193,34 @@ async function main() {
   await runConsumer();
 
   const server = new grpc.Server();
-  server.addService(deliveryProto.DeliveryService.service, deliveryService);
+  server.addService(deliveryProto.DeliveryService.service, instrument(deliveryService));
+
+  const health = new HealthImplementation({ '': 'NOT_SERVING' });
+  health.addToServer(server);
+
+  let ready = false;
+  startHttp(process.env.METRICS_PORT || 9100, () => ready);
 
   const PORT = process.env.PORT || 50052;
   server.bindAsync(
     `0.0.0.0:${PORT}`,
     grpc.ServerCredentials.createInsecure(),
     (err, port) => {
-      if (err) return console.error(err);
-      console.log(`Delivery-Service running on port ${port}`);
+      if (err) {
+        console.error(err);
+        process.exit(1);
+      }
+      ready = true;
+      health.setStatus('', 'SERVING');
+      console.log(`Delivery-Service prêt sur le port ${port}`);
     }
   );
+
+  // Arrêt propre quand Docker / Kubernetes envoie SIGTERM
+  process.on('SIGTERM', () => {
+    health.setStatus('', 'NOT_SERVING');
+    server.tryShutdown(() => process.exit(0));
+  });
 }
 
 main().catch(err => {

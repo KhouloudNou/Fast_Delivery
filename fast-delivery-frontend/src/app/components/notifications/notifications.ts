@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api';
@@ -20,7 +20,7 @@ export class Notifications implements OnInit, OnDestroy {
 
   private pollingSub?: Subscription;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     
@@ -44,6 +44,7 @@ export class Notifications implements OnInit, OnDestroy {
           catchError(err => {
             this.errorMsg = 'Erreur de connexion au serveur.';
             this.isLoading = false;
+            this.cdr.markForCheck();
             return EMPTY;
           })
         )
@@ -53,6 +54,7 @@ export class Notifications implements OnInit, OnDestroy {
         this.notifs = res.notifs || [];
         this.isLoading = false;
         this.errorMsg = '';
+        this.cdr.markForCheck();
       }
     });
   }

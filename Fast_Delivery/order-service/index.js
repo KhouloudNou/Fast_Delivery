@@ -2,6 +2,9 @@
 const path = require('path');
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader');
+const { HealthImplementation } = require('grpc-health-check');
+const observability = require('../common/observability');
+const { instrument, startHttp } = observability(require('prom-client'), 'order-service');
 const Database = require('better-sqlite3');
 const { producer, connectKafka } = require('./kafka'); 
 
@@ -11,7 +14,7 @@ const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
 });
 const orderProto = grpc.loadPackageDefinition(packageDefinition).order;
 
-const db = new Database('orders.db');
+const db = new Database(process.env.DB_PATH || 'orders.db');
 db.exec(`
   CREATE TABLE IF NOT EXISTS orders (
     orderId  TEXT PRIMARY KEY,
@@ -118,16 +121,34 @@ async function main() {
   await connectKafka(); 
 
   const server = new grpc.Server();
-  server.addService(orderProto.OrderService.service, orderService);
+  server.addService(orderProto.OrderService.service, instrument(orderService));
 
+  const health = new HealthImplementation({ '': 'NOT_SERVING' });
+  health.addToServer(server);
+
+  let ready = false;
+  startHttp(process.env.METRICS_PORT || 9100, () => ready);
+
+  const PORT = process.env.PORT || 50051;
   server.bindAsync(
-    '0.0.0.0:50051',
+    `0.0.0.0:${PORT}`,
     grpc.ServerCredentials.createInsecure(),
     (err, port) => {
-      if (err) return console.error(err);
-      console.log(`Order-Service gRPC prêt sur le port ${port}`);
+      if (err) {
+        console.error(err);
+        process.exit(1);
+      }
+      ready = true;
+      health.setStatus('', 'SERVING');
+      console.log(`Order-Service prêt sur le port ${port}`);
     }
   );
+
+  // Arrêt propre quand Docker / Kubernetes envoie SIGTERM
+  process.on('SIGTERM', () => {
+    health.setStatus('', 'NOT_SERVING');
+    server.tryShutdown(() => process.exit(0));
+  });
 }
 
 main().catch(err => {

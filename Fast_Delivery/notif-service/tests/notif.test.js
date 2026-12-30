@@ -16,7 +16,7 @@ const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
 const notifProto = grpc.loadPackageDefinition(packageDefinition).notif;
 
 const client = new notifProto.NotifService(
-    'localhost:50053',
+    process.env.NOTIF_SERVICE_URL || 'localhost:50053',
     grpc.credentials.createInsecure()
 );
 

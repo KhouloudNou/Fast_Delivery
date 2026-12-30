@@ -3,6 +3,9 @@
 const path = require('path');
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader');
+const { HealthImplementation } = require('grpc-health-check');
+const observability = require('../common/observability');
+const { instrument, startHttp } = observability(require('prom-client'), 'notif-service');
 const { Kafka } = require('kafkajs');
 
 
@@ -58,6 +61,11 @@ const kafka = new Kafka({
 });
 
 async function runConsumer() {
+  const admin = kafka.admin();
+  await admin.connect();
+  await admin.createTopics({ topics: [{ topic: 'livreur-assigne' }, { topic: 'commande-livree' }] });
+  await admin.disconnect();
+
   const consumer = kafka.consumer({ groupId: 'notif-group' });
   await consumer.connect();
   await consumer.subscribe({
@@ -129,17 +137,34 @@ async function main() {
   }
 
   const server = new grpc.Server();
-  server.addService(notifProto.NotifService.service, notifService);
+  server.addService(notifProto.NotifService.service, instrument(notifService));
+
+  const health = new HealthImplementation({ '': 'NOT_SERVING' });
+  health.addToServer(server);
+
+  let ready = false;
+  startHttp(process.env.METRICS_PORT || 9100, () => ready);
 
   const PORT = process.env.PORT || 50053;
   server.bindAsync(
     `0.0.0.0:${PORT}`,
     grpc.ServerCredentials.createInsecure(),
     (err, port) => {
-      if (err) return console.error(err);
-      console.log(`Notif-Service (RxDB) running on port ${port}`);
+      if (err) {
+        console.error(err);
+        process.exit(1);
+      }
+      ready = true;
+      health.setStatus('', 'SERVING');
+      console.log(`Notif-Service prêt sur le port ${port}`);
     }
   );
+
+  // Arrêt propre quand Docker / Kubernetes envoie SIGTERM
+  process.on('SIGTERM', () => {
+    health.setStatus('', 'NOT_SERVING');
+    server.tryShutdown(() => process.exit(0));
+  });
 }
 
 main().catch(err => {

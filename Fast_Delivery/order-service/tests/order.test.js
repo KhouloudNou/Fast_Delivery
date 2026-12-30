@@ -15,7 +15,7 @@ const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
 const orderProto = grpc.loadPackageDefinition(packageDefinition).order;
 
 const client = new orderProto.OrderService(
-    'localhost:50051',
+    process.env.ORDER_SERVICE_URL || 'localhost:50051',
     grpc.credentials.createInsecure()
 );
 

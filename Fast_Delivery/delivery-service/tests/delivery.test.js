@@ -23,12 +23,12 @@ const orderProto = loadProto('order.proto', 'order');
 const deliveryProto = loadProto('delivery.proto', 'delivery');
 
 const orderClient = new orderProto.OrderService(
-    'order-service:50051',
+    process.env.ORDER_SERVICE_URL || 'localhost:50051',
     grpc.credentials.createInsecure()
 );
 
 const deliveryClient = new deliveryProto.DeliveryService(
-    'delivery-service:50052',
+    process.env.DELIVERY_SERVICE_URL || 'localhost:50052',
     grpc.credentials.createInsecure()
 );
 

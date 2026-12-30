@@ -5,46 +5,29 @@ pipeline {
         skipDefaultCheckout(true)
     }
 
+    parameters {
+        string(name: 'AWS_REGION', defaultValue: 'eu-west-3', description: 'Région ECR')
+    }
+
+    environment {
+        SERVICES = 'order-service delivery-service notif-service api-gateway frontend'
+        TRIVY = 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --scanners vuln --timeout 10m'
+    }
+
     stages {
         stage('Checkout') {
             steps {
-                echo 'Recuperation du projet GitHub'
                 checkout scm
+                script {
+                    env.IMAGE_TAG = "${env.BUILD_NUMBER}-" + sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+                }
             }
         }
 
         stage('Docker Build') {
             steps {
                 dir('Fast_Delivery') {
-                    sh 'docker compose build'
-                }
-            }
-        }
-
-        stage('Trivy Scan') {
-            steps {
-                dir('Fast_Delivery') {
-
-                    echo 'Scan de order-service'
-                    sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --scanners vuln --timeout 10m --exit-code 0 --format table fast_delivery-order-service:latest > trivy_order.txt'
-
-                    echo 'Scan de delivery-service'
-                    sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --scanners vuln --timeout 10m --exit-code 0 --format table fast_delivery-delivery-service:latest > trivy_delivery.txt'
-
-                    echo 'Scan de notif-service'
-                    sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --scanners vuln --timeout 10m --exit-code 0 --format table fast_delivery-notif-service:latest > trivy_notif.txt'
-
-                    echo 'Scan de api-gateway'
-                    sh 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --scanners vuln --timeout 10m --exit-code 0 --format table fast_delivery-api-gateway:latest > trivy_gateway.txt'
-                }
-            }
-        }
-
-        stage('Start Services') {
-            steps {
-                dir('Fast_Delivery') {
-                    sh 'docker compose up -d'
-                    sh 'sleep 45'
+                    sh 'docker compose --profile test build --pull'
                 }
             }
         }
@@ -52,10 +35,50 @@ pipeline {
         stage('Tests') {
             steps {
                 dir('Fast_Delivery') {
-                    sh 'docker compose exec -T order-service npm test'
-                    sh 'docker compose exec -T delivery-service npm test'
-                    sh 'docker compose exec -T notif-service npm test'
-                    sh 'docker compose exec -T api-gateway npm test'
+                    sh 'docker compose up -d --wait --wait-timeout 180'
+                    sh 'docker compose run --rm order-tests'
+                    sh 'docker compose run --rm delivery-tests'
+                    sh 'docker compose run --rm notif-tests'
+                    sh 'docker compose run --rm gateway-tests'
+                }
+            }
+        }
+
+        stage('Trivy Scan') {
+            steps {
+                dir('Fast_Delivery') {
+                    // 1) rapports HIGH + CRITICAL pour toutes les images
+                    sh 'for s in $SERVICES; do $TRIVY --severity HIGH,CRITICAL fast_delivery-$s:latest > trivy_$s.txt; done'
+                    // 2) le pipeline échoue s'il reste une vulnérabilité CRITICAL
+                    sh '''
+                        status=0
+                        for s in $SERVICES; do
+                            $TRIVY --severity CRITICAL --exit-code 1 fast_delivery-$s:latest || status=1
+                        done
+                        exit $status
+                    '''
+                }
+            }
+        }
+
+        stage('Push ECR') {
+            steps {
+                withCredentials([
+                    string(credentialsId: 'aws-access-key-id', variable: 'AWS_ACCESS_KEY_ID'),
+                    string(credentialsId: 'aws-secret-access-key', variable: 'AWS_SECRET_ACCESS_KEY'),
+                    string(credentialsId: 'aws-account-id', variable: 'AWS_ACCOUNT_ID')
+                ]) {
+                    sh '''
+                        REGISTRY="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
+                        docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY amazon/aws-cli \\
+                            ecr get-login-password --region "$AWS_REGION" \\
+                            | docker login --username AWS --password-stdin "$REGISTRY"
+                        for s in $SERVICES; do
+                            docker tag fast_delivery-$s:latest "$REGISTRY/fast-delivery/$s:$IMAGE_TAG"
+                            docker push "$REGISTRY/fast-delivery/$s:$IMAGE_TAG"
+                        done
+                        docker logout "$REGISTRY"
+                    '''
                 }
             }
         }
@@ -63,11 +86,9 @@ pipeline {
 
     post {
         always {
-            archiveArtifacts artifacts: 'Fast_Delivery/trivy_*.txt',
-                             allowEmptyArchive: true
-
+            archiveArtifacts artifacts: 'Fast_Delivery/trivy_*.txt', allowEmptyArchive: true
             dir('Fast_Delivery') {
-                sh 'docker compose down'
+                sh 'docker compose --profile test down -v'
             }
         }
     }

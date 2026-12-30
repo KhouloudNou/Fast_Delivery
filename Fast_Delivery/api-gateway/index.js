@@ -12,6 +12,26 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+const client = require('prom-client');
+client.collectDefaultMetrics();
+const httpDuration = new client.Histogram({
+    name: 'http_request_duration_seconds',
+    help: 'Durée des requêtes HTTP',
+    labelNames: ['method', 'route', 'status']
+});
+
+app.use((req, res, next) => {
+    const end = httpDuration.startTimer({ method: req.method });
+    res.on('finish', () => end({ route: req.route?.path || 'unmatched', status: res.statusCode }));
+    next();
+});
+
+app.get('/health', (req, res) => res.json({ status: 'OK' }));
+app.get('/metrics', async (req, res) => {
+    res.set('Content-Type', client.register.contentType);
+    res.end(await client.register.metrics());
+});
+
 function loadProto(protoFile, packageName) {
     const PROTO_PATH = path.join(__dirname, '../proto', protoFile);
     const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
@@ -191,7 +211,9 @@ const schema = buildSchema(
 
 app.all('/graphql', createHandler({ schema, rootValue }));
 if (require.main === module) {
-    const PORT = 3001;
+    const PORT = process.env.PORT || 3000;
+
+    process.on('SIGTERM', () => process.exit(0));
 
     app.listen(PORT, () => {
         console.log(`API Gateway démarré sur http://localhost:${PORT}`);

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectorRef } from '@angular/core';
 import { ApiService } from '../../services/api';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,13 +18,14 @@ export class Dashboard {
   };
   data: any = null;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
 
   loadDashboard() {
     this.api.getDashboard(this.search.orderId, this.search.deliveryId, this.search.clientId)
       .subscribe({
         next: (res) => {
           this.data = res;
+          this.cdr.markForCheck();
           console.log('Données Dashboard reçues via GraphQL:', res);
         },
         error: (err) => console.error('Erreur Dashboard:', err)

@@ -25,4 +25,4 @@ producer.on('producer.disconnect', () => {
   console.warn('Producer déconnecté');
 });
 
-module.exports = { producer, consumer, connectKafka };
+module.exports = { kafka, producer, consumer, connectKafka };

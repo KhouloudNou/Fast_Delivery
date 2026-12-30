@@ -1,0 +1,15 @@
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+
+    location = /health      { return 200 'OK'; }
+    location = /api/metrics { return 404; }
+
+    location /api/ {
+        proxy_pass http://${API_GATEWAY_URL}/;
+    }
+
+    location / {
+        try_files $uri $uri/index.html /index.html;
+    }
+}

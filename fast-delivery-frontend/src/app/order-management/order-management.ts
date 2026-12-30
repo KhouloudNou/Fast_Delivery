@@ -1,5 +1,5 @@
 
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../services/api';
@@ -15,14 +15,18 @@ export class OrderManagement {
   orders: any[] = [];
   searchId: string = '';
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
 
   fetchOrder() {
     if (!this.searchId) return;
     this.api.getOrder(this.searchId).subscribe({
-      next: (data) => this.orders = [data],
+      next: (data) => {
+        this.orders = [data];
+        this.cdr.markForCheck();
+      },
       error: (err) => {
         this.orders = [];
+        this.cdr.markForCheck();
         alert("Commande non trouvée !");
       }
     });
@@ -35,6 +39,7 @@ export class OrderManagement {
         if (index !== -1) {
           this.orders[index].status = newStatus; 
         }
+        this.cdr.markForCheck();
         console.log("Statut changé en:", newStatus);
       },
       error: (err) => alert("Erreur lors de l'update")
@@ -48,6 +53,7 @@ export class OrderManagement {
         next: () => {
           this.orders = this.orders.filter(o => o.orderId !== id);
           this.searchId = ''; 
+          this.cdr.markForCheck();
           console.log("Supprimé de l'écran et de la DB");
         },
         error: (err) => alert("Erreur lors de la suppression")

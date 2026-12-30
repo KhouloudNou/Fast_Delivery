@@ -1,0 +1,19 @@
+# REPO_URL et BRANCH sont remplacés par eks/4-argocd.sh
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fast-delivery
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: REPO_URL
+    targetRevision: BRANCH
+    path: helm/fast-delivery
+    helm:
+      releaseName: fd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

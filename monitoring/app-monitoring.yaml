@@ -1,0 +1,222 @@
+# Scrape des métriques, alerte et dashboard de Fast Delivery
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: { name: fast-delivery-grpc, namespace: monitoring }
+spec:
+  namespaceSelector: { matchNames: [default] }
+  selector:
+    matchExpressions:
+      - { key: app, operator: In, values: [order-service, delivery-service, notif-service] }
+  endpoints:
+    - { port: metrics, path: /metrics, interval: 15s }
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: { name: fast-delivery-gateway, namespace: monitoring }
+spec:
+  namespaceSelector: { matchNames: [default] }
+  selector: { matchLabels: { app: api-gateway } }
+  endpoints:
+    - { port: http, path: /metrics, interval: 15s }
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata: { name: fast-delivery-alerts, namespace: monitoring }
+spec:
+  groups:
+    - name: fast-delivery
+      rules:
+        - alert: ServiceDown
+          expr: up{job=~"order-service|delivery-service|notif-service|api-gateway"} == 0
+          for: 1m
+          labels: { severity: critical }
+          annotations: { summary: "{{ $labels.job }} ne répond plus" }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fast-delivery-dashboard
+  namespace: monitoring
+  labels: { grafana_dashboard: "1" }
+data:
+  fast-delivery.json: |
+    {
+      "title": "Fast Delivery",
+      "uid": "fast-delivery",
+      "schemaVersion": 39,
+      "refresh": "10s",
+      "time": {
+        "from": "now-30m",
+        "to": "now"
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Services UP",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 0
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "up{job=~\"order-service|delivery-service|notif-service|api-gateway\"}",
+              "legendFormat": "{{job}}"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Requêtes HTTP/s (gateway)",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 0
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (route,status) (rate(http_request_duration_seconds_count[2m]))",
+              "legendFormat": "{{route}} {{status}}"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Requêtes gRPC/s",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (job,method) (rate(grpc_requests_total[2m]))",
+              "legendFormat": "{{job}} {{method}}"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "Latence gRPC p95",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "histogram_quantile(0.95, sum by (le,job) (rate(grpc_request_duration_seconds_bucket[5m])))",
+              "legendFormat": "{{job}}"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "Mémoire",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 16
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "process_resident_memory_bytes{job=~\"order-service|delivery-service|notif-service|api-gateway\"}",
+              "legendFormat": "{{job}}"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "title": "CPU",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 16
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "rate(process_cpu_seconds_total{job=~\"order-service|delivery-service|notif-service|api-gateway\"}[2m])",
+              "legendFormat": "{{job}}"
+            }
+          ]
+        }
+      ]
+    }

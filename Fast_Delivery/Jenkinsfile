@@ -6,7 +6,7 @@ pipeline {
     }
 
     parameters {
-        string(name: 'AWS_REGION', defaultValue: 'eu-west-3', description: 'Région ECR')
+        string(name: 'AWS_REGION', defaultValue: 'us-east-1', description: 'Région ECR')
     }
 
     environment {
@@ -73,16 +73,17 @@ pipeline {
                 withCredentials([
                     string(credentialsId: 'aws-access-key-id', variable: 'AWS_ACCESS_KEY_ID'),
                     string(credentialsId: 'aws-secret-access-key', variable: 'AWS_SECRET_ACCESS_KEY'),
+                    string(credentialsId: 'aws-session-token', variable: 'AWS_SESSION_TOKEN'),
                     string(credentialsId: 'aws-account-id', variable: 'AWS_ACCOUNT_ID')
                 ]) {
                     sh '''
                         REGISTRY="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
-                        docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY amazon/aws-cli \\
+                        docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN amazon/aws-cli \\
                             ecr get-login-password --region "$AWS_REGION" \\
                             | docker login --username AWS --password-stdin "$REGISTRY"
                         for s in $SERVICES; do
-                            docker tag fast_delivery-$s:latest "$REGISTRY/fast-delivery/$s:$IMAGE_TAG"
-                            docker push "$REGISTRY/fast-delivery/$s:$IMAGE_TAG"
+                            docker tag fast_delivery-$s:latest "$REGISTRY/$s:$IMAGE_TAG"
+                            docker push "$REGISTRY/$s:$IMAGE_TAG"
                         done
                         docker logout "$REGISTRY"
                     '''
